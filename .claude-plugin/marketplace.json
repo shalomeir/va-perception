@@ -1,0 +1,11 @@
+{
+  "name": "va-perception",
+  "owner": { "name": "shalomeir" },
+  "plugins": [
+    {
+      "name": "va-perception",
+      "source": "./",
+      "description": "Let Claude watch and listen to video and audio files and URLs."
+    }
+  ]
+}
