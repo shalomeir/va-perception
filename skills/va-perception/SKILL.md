@@ -59,7 +59,7 @@ Results are cached per file in `~/.cache/va-perception/<name>-<hash>/`. Re-runni
 Keys come from the process environment first, then from `~/.config/va-perception/.env` (or `$VAP_ENV_FILE`). Do not print key values. If a stage says "no key", run `setup` and tell the user which variable to fill in that file.
 
 - Vision: `GEMINI_API_KEY` (direct, also reads `GOOGLE_API_KEY`), else `AI_GATEWAY_API_KEY` (Vercel AI Gateway, `google/gemini-3.8-flash`). If the main model returns 503/429, it falls back to `gemini-3.6-flash`.
-- Speech: `ELEVENLABS_API_KEY` (direct `scribe_v3`), else `AI_GATEWAY_API_KEY` (`elevenlabs/scribe-v2`), else whisper.cpp offline if the model is downloaded.
+- Speech: `ELEVENLABS_API_KEY` (direct `scribe_v2`), else `AI_GATEWAY_API_KEY` (`elevenlabs/scribe-v2`), else whisper.cpp offline if the model is downloaded.
 - `VAP_PROVIDER=direct|gateway` forces one side. `VAP_STT_BACKEND=whisper` keeps audio local.
 
 ## Limits to tell the user about

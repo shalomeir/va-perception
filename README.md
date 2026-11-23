@@ -10,7 +10,7 @@ The agent can't play media, so the skill runs five passes and leaves a single `r
 |---|---|---|
 | Structure | ffmpeg (`scdet`, `blackdetect`, `silencedetect`, `ebur128`) | cuts, shot count, average shot length, black frames, silence, LUFS |
 | Eyes | ffmpeg + Pillow | frames right after each cut plus even coverage, tiled 4×3 with timestamps burned in |
-| Speech | ElevenLabs Scribe v3 (direct) · Scribe v2 (Vercel AI Gateway) · whisper.cpp (offline) | utterances with timestamps, speaker ids, audio events |
+| Speech | ElevenLabs Scribe v2 (direct or Vercel AI Gateway) · whisper.cpp (offline) | utterances with timestamps, speaker ids, audio events |
 | Watcher | Gemini 3.8 Flash (direct or AI Gateway), falls back to 3.6 Flash | scene-by-scene timeline, verbatim on-screen text, audio description, timestamped answer to your question |
 | Music | librosa, optional demucs | BPM, beats, key + Camelot, sections, energy peaks, drop candidates, vocal activity |
 
@@ -57,7 +57,7 @@ Keep keys there and nowhere else:
 | | Variables | Get a key | Used for |
 |---|---|---|---|
 | A. Provider keys | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | [Google AI Studio](https://aistudio.google.com/apikey) | Gemini 3.8 Flash watch pass |
-| | `ELEVENLABS_API_KEY` | [ElevenLabs → API keys](https://elevenlabs.io/app/settings/api-keys). A restricted key needs only *Speech to Text* | Scribe v3 transcripts with speakers and audio events |
+| | `ELEVENLABS_API_KEY` | [ElevenLabs → API keys](https://elevenlabs.io/app/settings/api-keys). A restricted key needs only *Speech to Text* | Scribe v2 transcripts with speakers and audio events |
 | B. One gateway key | `AI_GATEWAY_API_KEY` | Vercel dashboard → AI Gateway → API Keys | `google/gemini-3.8-flash` and `elevenlabs/scribe-v2` |
 
 You can mix them, for example Gemini direct and speech through the gateway. Direct keys win. `VAP_PROVIDER=gateway` forces the gateway.

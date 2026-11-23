@@ -10,7 +10,7 @@ Claude Code와 Codex가 영상과 오디오를 보고 들을 수 있게 해 주�
 |---|---|---|
 | 구조 | ffmpeg | 컷 위치, 샷 수, 평균 샷 길이, 검은 화면, 무음 구간, LUFS |
 | 화면 | ffmpeg, Pillow | 컷 직후 프레임과 고르게 뽑은 프레임을 4×3 시트로 묶고 시각을 찍어 둠 |
-| 음성 | ElevenLabs Scribe v3(직접), Scribe v2(Vercel AI Gateway), whisper.cpp(오프라인) | 시각, 화자, 웃음 같은 소리 이벤트가 붙은 전사 |
+| 음성 | ElevenLabs Scribe v2(직접 또는 Vercel AI Gateway), whisper.cpp(오프라인) | 시각, 화자, 웃음 같은 소리 이벤트가 붙은 전사 |
 | 영상 이해 | Gemini 3.8 Flash(직접 또는 AI Gateway). 응답이 없으면 3.6 Flash로 넘어감 | 장면별 타임라인, 화면 자막 원문, 소리 묘사, 질문에 대한 답과 근거 시각 |
 | 음악 | librosa, 필요하면 demucs | BPM, 박자, 키와 Camelot 표기, 구간, 에너지 피크, 보컬 구간 |
 
@@ -50,7 +50,7 @@ cd va-perception && ./install.sh
 | | 변수 | 발급처 | 쓰이는 곳 |
 |---|---|---|---|
 | A. 제공사 키 | `GEMINI_API_KEY`(`GOOGLE_API_KEY`도 인식) | [Google AI Studio](https://aistudio.google.com/apikey) | Gemini 3.8 Flash 영상 이해 |
-| | `ELEVENLABS_API_KEY` | [ElevenLabs API 키 화면](https://elevenlabs.io/app/settings/api-keys). 권한을 제한한 키라면 *Speech to Text*만 있으면 됩니다 | Scribe v3 전사(화자, 소리 이벤트 포함) |
+| | `ELEVENLABS_API_KEY` | [ElevenLabs API 키 화면](https://elevenlabs.io/app/settings/api-keys). 권한을 제한한 키라면 *Speech to Text*만 있으면 됩니다 | Scribe v2 전사(화자, 소리 이벤트 포함) |
 | B. 게이트웨이 키 하나 | `AI_GATEWAY_API_KEY` | Vercel 대시보드의 AI Gateway, API Keys | `google/gemini-3.8-flash`, `elevenlabs/scribe-v2` |
 
 섞어 써도 됩니다. 예를 들어 Gemini는 직접 부르고 전사만 게이트웨이로 보낼 수 있습니다. 둘 다 있으면 직접 키를 먼저 쓰고, `VAP_PROVIDER=gateway`를 주면 게이트웨이만 씁니다.

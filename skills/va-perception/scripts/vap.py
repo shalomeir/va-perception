@@ -84,7 +84,7 @@ AI_GATEWAY_API_KEY=
 # VAP_GEMINI_FALLBACK_MODEL=gemini-3.6-flash
 # VAP_GEMINI_TIMEOUT=240                  # seconds before falling back
 # VAP_STT_BACKEND=auto                    # auto | elevenlabs | gateway | whisper | none
-# VAP_ELEVENLABS_MODEL=scribe_v3
+# VAP_ELEVENLABS_MODEL=scribe_v2
 # VAP_GATEWAY_STT_MODEL=elevenlabs/scribe-v2
 # VAP_WHISPER_MODEL=large-v3-turbo-q5_0   # offline model, see `vap.py setup --whisper-model`
 # VAP_CACHE_DIR=~/.cache/va-perception
@@ -542,7 +542,7 @@ def words_to_segments(words: list[dict], offset: float = 0.0) -> list[dict]:
 
 
 def stt_elevenlabs(audio: Path, keys: Keys, language: str | None, speakers: int | None, keyterms: list[str]) -> dict:
-    model = env("VAP_ELEVENLABS_MODEL", "scribe_v3")
+    model = env("VAP_ELEVENLABS_MODEL", "scribe_v2")
     data: list[tuple[str, str]] = [
         ("model_id", model),
         ("diarize", "true"),
