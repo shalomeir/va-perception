@@ -254,25 +254,39 @@ def resolve_source(src: str, work: Path) -> Path:
     existing = sorted(work.glob("source.*"))
     if existing:
         return existing[0]
-    need("yt-dlp", "Install with `brew install yt-dlp` or `uv tool install yt-dlp`.")
+    args = [
+        # A yt-dlp.conf in the caller's directory could inject --exec; never read configs.
+        "--ignore-config",
+        "-q",
+        "--no-warnings",
+        "--no-playlist",
+        # Sort by the short side so vertical Shorts/Reels also come down at 1080p.
+        "-f",
+        "bv*+ba/b",
+        "-S",
+        "res:1080",
+        "--merge-output-format",
+        "mp4",
+        "-o",
+        str(work / "source.%(ext)s"),
+        "--",
+        src,
+    ]
+    # Sites break old yt-dlp releases within weeks (YouTube answers 403), so prefer the
+    # latest release through uvx and fall back to an installed binary.
+    runners = []
+    if shutil.which("uvx"):
+        runners.append(["uvx", "--quiet", "--from", "yt-dlp[default]@latest", "yt-dlp"])
+    if shutil.which("yt-dlp"):
+        runners.append(["yt-dlp"])
+    if not runners:
+        raise SystemExit("yt-dlp not found. Install uv (preferred) or `brew install yt-dlp`.")
     log(f"downloading {src}")
-    run(
-        [
-            "yt-dlp",
-            # A yt-dlp.conf in the caller's directory could inject --exec; never read configs.
-            "--ignore-config",
-            "-q",
-            "--no-playlist",
-            "-f",
-            "bv*[height<=1080]+ba/b[height<=1080]/b",
-            "--merge-output-format",
-            "mp4",
-            "-o",
-            str(work / "source.%(ext)s"),
-            "--",
-            src,
-        ]
-    )
+    for i, runner in enumerate(runners):
+        proc = run(runner + args, check=i == len(runners) - 1)
+        if proc.returncode == 0:
+            break
+        log(f"{runner[0]} failed, trying next downloader")
     found = sorted(work.glob("source.*"))
     if not found:
         raise SystemExit("yt-dlp finished but produced no file")
