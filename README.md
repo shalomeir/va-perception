@@ -1,5 +1,7 @@
 # va-perception
 
+[한국어](README.ko.md)
+
 An agent skill that lets Claude Code and Codex **watch and listen** to video and audio: local files or YouTube / TikTok / Instagram / X URLs.
 
 The agent can't play media, so the skill runs five passes and leaves a single `report.md` plus timestamped contact sheets the agent opens as images.
@@ -35,26 +37,50 @@ As a Claude Code plugin instead:
 
 ## Keys
 
-Put keys in **`~/.config/va-perception/.env`**, not in the skill folder. That way a `git pull` or a reinstall never touches them, a public fork can't leak them, and GUI apps that don't load your shell profile still find them. Process environment variables override the file. `VAP_ENV_FILE` points to a different file.
+The skill runs without any key: ffmpeg structure, frames, whisper.cpp transcripts and music analysis all stay local. Keys add Gemini's watch pass and ElevenLabs transcripts.
 
-Pick one option, or mix them:
+### 1. Where keys live
 
-```bash
-# A: provider keys
-GEMINI_API_KEY=...        # GOOGLE_API_KEY also works
-ELEVENLABS_API_KEY=...
-
-# B: one Vercel AI Gateway key for both
-AI_GATEWAY_API_KEY=...
+```
+~/.config/va-perception/.env      # created by `vap.py setup` / install.sh, chmod 600
 ```
 
-Routing: direct keys win over the gateway. `VAP_PROVIDER=gateway` forces the gateway. `VAP_STT_BACKEND=whisper` keeps audio on your machine. All overrides are listed in [`.env.example`](.env.example).
+Keep keys there and nowhere else:
 
-For offline speech-to-text, download a whisper.cpp model once:
+- **Not in the skill folder or this repo.** `.gitignore` blocks `.env`, `.env.*` and credential files, but a key file outside the repo survives `git pull`, reinstalls and forks.
+- **Not only in your shell profile.** Desktop apps (Claude, Codex) often start without sourcing `~/.zshrc`, so exported variables may be missing there. The file is read in every case.
+- Process environment variables override the file. That's handy for CI or a one-off `GEMINI_API_KEY=... vap.py ...`.
+- To use another file, set `VAP_ENV_FILE=/path/to/file`.
+
+### 2. Pick one option
+
+| | Variables | Get a key | Used for |
+|---|---|---|---|
+| A. Provider keys | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | [Google AI Studio](https://aistudio.google.com/apikey) | Gemini 3.8 Flash watch pass |
+| | `ELEVENLABS_API_KEY` | [ElevenLabs → API keys](https://elevenlabs.io/app/settings/api-keys). A restricted key needs only *Speech to Text* | Scribe v3 transcripts with speakers and audio events |
+| B. One gateway key | `AI_GATEWAY_API_KEY` | Vercel dashboard → AI Gateway → API Keys | `google/gemini-3.8-flash` and `elevenlabs/scribe-v2` |
+
+You can mix them, for example Gemini direct and speech through the gateway. Direct keys win. `VAP_PROVIDER=gateway` forces the gateway.
+
+### 3. Fill and check
 
 ```bash
-uv run --script skills/va-perception/scripts/vap.py setup --whisper-model large-v3-turbo-q5_0
+$EDITOR ~/.config/va-perception/.env
+uv run --script skills/va-perception/scripts/vap.py setup
+# key  GEMINI_API_KEY      set
+# route vision → direct · stt → elevenlabs
 ```
+
+`setup` reports only whether a key is set, never its value. It also warns if the file is readable by other users. The full commented template is [`.env.example`](.env.example).
+
+### Offline speech-to-text
+
+```bash
+brew install whisper-cpp
+uv run --script skills/va-perception/scripts/vap.py setup --whisper-model large-v3-turbo-q5_0   # ~550 MB, once
+```
+
+It is used automatically when no speech key is set. `VAP_STT_BACKEND=whisper` forces it, so audio never leaves your machine.
 
 ## Use
 

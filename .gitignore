@@ -1,7 +1,39 @@
+# Secrets: keys belong in ~/.config/va-perception/.env, never in this repo.
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+credentials*.json
+service-account*.json
+
+# Media and analysis output (the tool writes to ~/.cache/va-perception, but
+# keep stray test clips and reports out of commits)
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.ogg
+*.bin
+report.md
+frames/
+stems/
+
+# Python / tooling
 __pycache__/
 *.pyc
+.venv/
+.pytest_cache/
 .ruff_cache/
 .DS_Store
+
+# Editor local history (VS Code Local History etc.)
+.history/
+.vscode/
+.idea/

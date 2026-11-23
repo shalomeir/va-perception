@@ -39,7 +39,6 @@ import httpx
 
 APP = "va-perception"
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / APP
-CACHE_DIR = Path(os.environ.get("VAP_CACHE_DIR", Path.home() / ".cache" / APP))
 SCRIPT_DIR = Path(__file__).resolve().parent
 
 GEMINI_BASE = "https://generativelanguage.googleapis.com"
@@ -53,23 +52,42 @@ GEMINI_TIMEOUT = float(os.environ.get("VAP_GEMINI_TIMEOUT", "240"))
 GEMINI_PRICE = {"input": 0.75, "output": 3.75}
 
 ENV_TEMPLATE = """\
-# va-perception keys. Choose ONE of the two setups below (or mix them).
-# Process environment variables win over this file.
+# va-perception key file
+#
+# Where:  ~/.config/va-perception/.env   (run `vap.py setup` to create it, chmod 600)
+#         or any path you point VAP_ENV_FILE at.
+# Never:  inside this repo or the skill folder. .gitignore blocks .env, but the
+#         config dir keeps keys safe across `git pull` and reinstalls too.
+# Order:  process environment variables > this file. Empty values are ignored.
+#
+# You need only ONE of the options below. With no keys at all the skill still
+# works: ffmpeg structure + frames, whisper.cpp offline transcripts, librosa music.
 
-# Option A: provider keys
+# --- Option A: provider keys ------------------------------------------------
+# Gemini watches the video.      Get one: https://aistudio.google.com/apikey
+# (GOOGLE_API_KEY is accepted too if you already export that.)
 GEMINI_API_KEY=
+
+# ElevenLabs Scribe transcribes speech (word timestamps, speakers, audio events).
+# Get one: https://elevenlabs.io/app/settings/api-keys
+# A restricted key only needs the "Speech to Text" permission.
 ELEVENLABS_API_KEY=
 
-# Option B: one Vercel AI Gateway key for both
+# --- Option B: one Vercel AI Gateway key for both ---------------------------
+# Vercel dashboard -> AI Gateway -> API Keys. Bills through your Vercel team.
+# Used for google/gemini-3.8-flash and elevenlabs/scribe-v2.
 AI_GATEWAY_API_KEY=
 
-# Optional overrides
-# VAP_PROVIDER=auto            # auto | direct | gateway
-# VAP_GEMINI_MODEL=gemini-3.8-flash          # direct id; gateway uses google/<id>
-# VAP_STT_BACKEND=auto         # auto | elevenlabs | gateway | whisper | none
+# --- Optional overrides -----------------------------------------------------
+# VAP_PROVIDER=auto                       # auto | direct | gateway
+# VAP_GEMINI_MODEL=gemini-3.8-flash
+# VAP_GEMINI_FALLBACK_MODEL=gemini-3.6-flash
+# VAP_GEMINI_TIMEOUT=240                  # seconds before falling back
+# VAP_STT_BACKEND=auto                    # auto | elevenlabs | gateway | whisper | none
 # VAP_ELEVENLABS_MODEL=scribe_v3
 # VAP_GATEWAY_STT_MODEL=elevenlabs/scribe-v2
-# VAP_WHISPER_MODEL=large-v3-turbo-q5_0
+# VAP_WHISPER_MODEL=large-v3-turbo-q5_0   # offline model, see `vap.py setup --whisper-model`
+# VAP_CACHE_DIR=~/.cache/va-perception
 """
 
 
@@ -95,6 +113,11 @@ def load_env_file() -> Path | None:
 
 def env(name: str, default: str = "") -> str:
     return os.environ.get(name, "").strip() or default
+
+
+def cache_dir() -> Path:
+    # Read lazily so VAP_CACHE_DIR set in the key file applies too.
+    return Path(env("VAP_CACHE_DIR") or Path.home() / ".cache" / APP).expanduser()
 
 
 @dataclass
@@ -217,7 +240,7 @@ def workdir_for(src: str, out: str | None) -> Path:
             key += f":{st.st_size}:{int(st.st_mtime)}"
         digest = hashlib.sha1(key.encode()).hexdigest()[:8]
         stem = re.sub(r"[^A-Za-z0-9가-힣._-]+", "-", Path(src.rstrip("/")).stem)[:40] or "media"
-        path = CACHE_DIR / f"{stem}-{digest}"
+        path = cache_dir() / f"{stem}-{digest}"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -592,7 +615,7 @@ def stt_gateway(audio: Path, keys: Keys, language: str | None, speakers: int | N
 
 def whisper_model_path(name: str | None = None) -> Path:
     name = name or env("VAP_WHISPER_MODEL", "large-v3-turbo-q5_0")
-    return CACHE_DIR / "models" / f"ggml-{name}.bin"
+    return cache_dir() / "models" / f"ggml-{name}.bin"
 
 
 def download_whisper_model(name: str) -> Path:
@@ -1034,6 +1057,8 @@ def cmd_setup(args: argparse.Namespace) -> None:
         print(f"created {env_path} (chmod 600) — fill in your keys there")
     else:
         print(f"config: {env_path}")
+        if env_path.stat().st_mode & 0o077:
+            print(f"warning: {env_path} is readable by other users; run `chmod 600 {env_path}`")
     if args.whisper_model:
         print(f"whisper model: {download_whisper_model(args.whisper_model)}")
     load_env_file()
