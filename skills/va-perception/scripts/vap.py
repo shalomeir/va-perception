@@ -335,7 +335,12 @@ def probe(path: Path) -> dict:
 # ---------------------------------------------------------------- analyze
 
 
-def analyze(path: Path, info: dict, scene_threshold: float = 10.0) -> dict:
+# 10 (the ffmpeg default) misses cuts between similar shots. Far lower values (e.g. 0.1) are worse:
+# ordinary motion passes too, and the < 0.5 s folding below merges the whole clip into one transition.
+SCENE_THRESHOLD = 5.0
+
+
+def analyze(path: Path, info: dict, scene_threshold: float = SCENE_THRESHOLD) -> dict:
     result: dict = {"scene_threshold": scene_threshold, "scenes": [], "black": [], "silence": [], "loudness": {}}
     if info.get("video"):
         log("analyze: scene cuts / black frames")
@@ -1259,7 +1264,9 @@ def main() -> None:
 
     s = sub.add_parser("analyze")
     add_src(s)
-    s.add_argument("--scene-threshold", type=float, default=10.0, help="scdet threshold; lower finds softer cuts")
+    s.add_argument(
+        "--scene-threshold", type=float, default=SCENE_THRESHOLD, help="scdet threshold; lower finds softer cuts"
+    )
     s.set_defaults(fn=cmd_analyze)
 
     s = sub.add_parser("frames")
@@ -1301,7 +1308,7 @@ def main() -> None:
     s.add_argument("--width", type=int, default=768)
     s.add_argument("--fps", type=float)
     s.add_argument("--height", type=int, default=720)
-    s.add_argument("--scene-threshold", type=float, default=10.0)
+    s.add_argument("--scene-threshold", type=float, default=SCENE_THRESHOLD)
     s.set_defaults(fn=cmd_watch)
 
     args = p.parse_args()

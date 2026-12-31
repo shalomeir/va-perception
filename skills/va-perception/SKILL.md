@@ -5,14 +5,20 @@ description: Use when the user gives a video or audio file (.mp4 .mov .webm .mkv
 
 # va-perception
 
-You cannot watch or hear media by yourself. This skill gives you five sources and you combine them:
+This skill mainly gives you ears. Check what you can already do before running it:
+
+- **You can read images but not audio (Claude Code as of December 2026).** Judge the picture yourself from the frames. Use Gemini and the transcript for speech, tone of voice, music and sound effects.
+- **You can take video and audio directly (checked with Codex 0.180.0 and GPT-6.3 Astra).** Watch and listen yourself. Use this skill only for what it measures: cut times, loudness, silence, BPM, key. If you are not sure you can hear, assume you cannot.
+- **The question needs no sound.** Skip Gemini and transcription: `watch <src> --no-gemini --no-transcribe`, then open the frames.
+
+The five sources:
 
 | Source | Tool | What you get |
 |---|---|---|
 | Structure | ffmpeg | scene cuts, shot count, black frames, silence, loudness (LUFS) |
-| Eyes | ffmpeg + Pillow | timestamped frames and contact sheets you open as images |
+| Eyes | you, with ffmpeg + Pillow | timestamped frames and contact sheets you open as images. For anything visible, this is the source to trust |
 | Ears (speech) | ElevenLabs Scribe (direct or AI Gateway), whisper.cpp offline | utterances with timestamps, speaker ids, audio events |
-| Watcher | Gemini Flash (direct or AI Gateway) | scene-by-scene timeline, on-screen text, audio description, answer to a question |
+| Ears (everything else) | Gemini Flash (direct or AI Gateway) | tone of voice, music and sound effects, plus a scene-by-scene timeline as a second opinion |
 | Music | librosa (+ demucs) | BPM, beats, key + Camelot, sections, energy peaks, vocal activity |
 
 `SKILL_DIR` below means the directory that holds this file.
@@ -29,7 +35,7 @@ You cannot watch or hear media by yourself. This skill gives you five sources an
 
 2. **Read `report.md`.** stdout prints it, and it is saved in the workdir. It lists the structure, transcript, Gemini timeline, music, and the contact sheet paths.
 
-3. **Look for yourself.** Open the contact sheets with your image-reading tool. Every tile has its timestamp printed on it. Check Gemini's claims against them, especially on-screen text, product names, and counts.
+3. **Look for yourself.** Open the contact sheets with your image-reading tool. Every tile has its timestamp printed on it. If Gemini disagrees about something visible, go with the frames, especially for on-screen text, product names, and counts. Text that is on screen for a fraction of a second needs a dense pass (`frames --fps 6`).
 
 4. **Drill down only where needed.**
    - Exact moment, small text: `frames <src> --at 12.4,13.0 --width 1280`
@@ -47,7 +53,7 @@ Results are cached per file in `~/.cache/va-perception/<name>-<hash>/`. Re-runni
 |---|---|
 | `setup [--whisper-model large-v3-turbo-q5_0]` | Check deps and keys, create the key file, download the offline model |
 | `info <src>` | Metadata only |
-| `analyze <src> [--scene-threshold 10]` | ffmpeg structure only. Lower the threshold (e.g. 5) to catch soft cuts |
+| `analyze <src> [--scene-threshold 5]` | ffmpeg structure only. Raise it (e.g. 10) if fast motion is counted as cuts. Do not go below about 3: motion then merges cuts into one long transition |
 | `frames <src> [--at ..] [--start --end --fps] [--width]` | Frames and contact sheets |
 | `transcribe <src> [--backend elevenlabs\|gateway\|whisper] [--language ko] [--speakers N] [--keyterm X]` | Speech-to-text |
 | `gemini <src> [-q ..] [--prompt ..] [--start --end] [--fps]` | Gemini watches the clip. Reuses an existing transcript as a hint |
@@ -65,6 +71,7 @@ Keys come from the process environment first, then from `~/.config/va-perception
 ## Limits to tell the user about
 
 - whisper.cpp can hallucinate words over music or silence (e.g. `*Piano music*`, or a repeated phrase). It also has no speaker ids. Prefer Scribe for anything you quote.
+- Gemini's timestamps can be off by about a second. Ask the user to listen before quoting a line exactly.
 - Gemini can misread small on-screen text and invent brand names. Verify against frames at `--width 1280`.
 - Key detection on short or percussive clips is unreliable. `key_confidence` below 0.05 means ambiguous, so say so.
 - Each `watch` with Gemini costs money. The report prints a rough cost (a 1-minute clip is about $0.01–0.02). Scribe bills per audio minute. For long videos (> 20 min), ask before running Gemini on the whole thing, or limit it with `--start/--end`.

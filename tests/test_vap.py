@@ -4,6 +4,8 @@ uv run --with pytest --with httpx --with pillow pytest -q tests
 """
 
 import importlib.util
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -71,3 +73,14 @@ def test_routing_prefers_direct_then_gateway(monkeypatch):
     assert vap.stt_route(gateway_only, None) == "gateway"
     monkeypatch.setenv("VAP_PROVIDER", "gateway")
     assert vap.vision_route(both) == "gateway"
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+def test_default_threshold_finds_cut_between_similar_shots(tmp_path):
+    clip = tmp_path / "soft.mp4"
+    graph = "color=0x505050:s=320x180:d=1:r=24[a];color=0x646464:s=320x180:d=1:r=24[b];[a][b]concat=n=2:v=1"
+    subprocess.run(["ffmpeg", "-v", "error", "-filter_complex", graph, str(clip)], check=True)
+    info = {"video": {"width": 320, "height": 180}, "audio": None, "duration": 2.0}
+
+    assert [s["time"] for s in vap.analyze(clip, info)["scenes"]] == [pytest.approx(1.0, abs=0.05)]
+    assert vap.analyze(clip, info, 10.0)["scenes"] == []
