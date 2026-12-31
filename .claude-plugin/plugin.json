@@ -1,7 +1,7 @@
 {
   "name": "va-perception",
   "description": "Video and audio perception for coding agents: ffmpeg structure, timestamped frames, ElevenLabs Scribe / whisper.cpp transcripts, Gemini video understanding, librosa + demucs music analysis.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": { "name": "shalomeir" },
   "license": "MIT",
   "skills": "./skills/"

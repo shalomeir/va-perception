@@ -4,17 +4,21 @@
 
 An agent skill that lets Claude Code and Codex **watch and listen** to video and audio: local files or YouTube / TikTok / Instagram / X URLs.
 
-The agent can't play media, so the skill runs five passes and leaves a single `report.md` plus timestamped contact sheets the agent opens as images.
+Its main job is **sound**. Coding agents read images well, so they judge the picture themselves from extracted frames, and the skill supplies what they can't hear: speech, tone of voice, music and sound effects. It runs five passes and leaves a single `report.md` plus timestamped contact sheets the agent opens as images.
 
 | Pass | Engine | Output |
 |---|---|---|
 | Structure | ffmpeg (`scdet`, `blackdetect`, `silencedetect`, `ebur128`) | cuts, shot count, average shot length, black frames, silence, LUFS |
 | Eyes | ffmpeg + Pillow | frames right after each cut plus even coverage, tiled 4×3 with timestamps burned in |
 | Speech | ElevenLabs Scribe v2 (direct or Vercel AI Gateway) · whisper.cpp (offline) | utterances with timestamps, speaker ids, audio events |
-| Watcher | Gemini 3.8 Flash (direct or AI Gateway), falls back to 3.6 Flash | scene-by-scene timeline, verbatim on-screen text, audio description, timestamped answer to your question |
+| Watcher | Gemini 3.8 Flash (direct or AI Gateway), falls back to 3.6 Flash | tone of voice, music and sound effects, a scene-by-scene timeline to compare with the frames, timestamped answer to your question |
 | Music | librosa, optional demucs | BPM, beats, key + Camelot, sections, energy peaks, drop candidates, vocal activity |
 
 It started as a rework of [claude-video-vision](https://github.com/jordanrendric/claude-video-vision). Instead of an MCP server it ships as a plain skill with two self-contained `uv` scripts, so the same folder works in Claude Code, the Codex CLI and the desktop apps that read those skill directories.
+
+## Do you still need it?
+
+Less and less, as models learn to take video and audio directly. In a small check in December 2026, Codex 0.180.0 with GPT-6.3 Astra watched and listened to a clip by itself, while Claude Code could see frames but not hear. If your agent can already hear, use this only for measurements such as cut times, loudness, BPM and key.
 
 ## Install
 
